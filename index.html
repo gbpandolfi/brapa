@@ -577,11 +577,11 @@
            Os arquivos .glb ficam na mesma pasta do index.html.
            HERO_MODEL: maquete que se monta na tela de início, conforme a rolagem.
            PROJETOS: modelos do portfólio (até 4). Para adicionar, remova o "//" de uma linha. */
-        const HERO_MODEL = 'projeto3.glb';
+        const HERO_MODEL = 'projeto3_atualizado.glb';
         const PROJETOS = [
-            { arquivo: 'projeto3.glb', titulo: 'Residência de dois pavimentos | Gramado - RS' },
+            { arquivo: 'projeto3_atualizado.glb', titulo: 'Residência de dois pavimentos | Gramado - RS' },
             { arquivo: 'projeto1.glb', titulo: 'Residência de dois pavimentos | Porto Alegre - RS' },
-            { arquivo: 'projeto2.glb', titulo: 'Ampliação residencial | Ivoti - RS' },
+            { arquivo: 'projeto2_atualizado.glb', titulo: 'Ampliação residencial | Ivoti - RS' },
             // { arquivo: 'projeto4.glb', titulo: 'Título do projeto 4' },
         ].slice(0, 4);
 
@@ -655,68 +655,119 @@
                 camera.position.copy(sphere.center).add(new THREE.Vector3(1.0, 0.62, 1.25).normalize().multiplyScalar(dist));
                 camera.lookAt(sphere.center);
 
-                // Coleta as caixas primeiro para usar a altura real (yMax - yMin) do modelo
+                // A maquete HERO foi organizada em grupos identificáveis no GLB.
+                // O concreto e as aberturas são divididos por altura para acompanhar os pavimentos.
+                model.updateMatrixWorld(true);
+
+                function splitMeshAtY(mesh, threshold, lowName, highName) {
+                    const source = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
+                    const attributes = source.attributes;
+                    const position = attributes.position;
+                    if (!position || position.count < 6) return false;
+
+                    const names = Object.keys(attributes);
+                    const buckets = [0, 1].map(() =>
+                        Object.fromEntries(names.map((name) => [name, []]))
+                    );
+
+                    for (let i = 0; i + 2 < position.count; i += 3) {
+                        const cy = (position.getY(i) + position.getY(i + 1) + position.getY(i + 2)) / 3;
+                        const bucket = cy <= threshold ? 0 : 1;
+                        for (let v = 0; v < 3; v++) {
+                            const vertex = i + v;
+                            for (const name of names) {
+                                const attr = attributes[name];
+                                for (let k = 0; k < attr.itemSize; k++) {
+                                    buckets[bucket][name].push(attr.array[vertex * attr.itemSize + k]);
+                                }
+                            }
+                        }
+                    }
+
+                    const parent = mesh.parent;
+                    if (!parent || (!buckets[0].position.length && !buckets[1].position.length)) return false;
+                    buckets.forEach((data, bucket) => {
+                        if (!data.position.length) return;
+                        const geometry = new THREE.BufferGeometry();
+                        for (const name of names) {
+                            const attr = attributes[name];
+                            geometry.setAttribute(name, new THREE.BufferAttribute(
+                                new Float32Array(data[name]), attr.itemSize, attr.normalized
+                            ));
+                        }
+                        geometry.computeBoundingBox();
+                        geometry.computeBoundingSphere();
+                        const part = new THREE.Mesh(geometry, mesh.material);
+                        part.name = bucket === 0 ? lowName : highName;
+                        part.position.copy(mesh.position);
+                        part.quaternion.copy(mesh.quaternion);
+                        part.scale.copy(mesh.scale);
+                        part.castShadow = mesh.castShadow;
+                        part.receiveShadow = mesh.receiveShadow;
+                        parent.add(part);
+                    });
+                    parent.remove(mesh);
+                    return true;
+                }
+
+                // Lajes de concreto: separa a laje inferior da laje do segundo pavimento.
+                const concreteGroup = model.getObjectByName('HERO_0_CONCRETO_LAJES');
+                if (concreteGroup && concreteGroup.isMesh) {
+                    const bounds = new THREE.Box3().setFromObject(concreteGroup);
+                    splitMeshAtY(concreteGroup, (bounds.min.y + bounds.max.y) / 2,
+                        'HERO_STAGE_0_LAJE_PAVIMENTO_1',
+                        'HERO_STAGE_3_LAJE_PAVIMENTO_2');
+                }
+
+                // Aberturas/vidros acompanham o pavimento a que pertencem.
+                const openings = model.getObjectByName('HERO_ABERTURAS');
+                if (openings && openings.isMesh) {
+                    const bounds = new THREE.Box3().setFromObject(openings);
+                    const splitY = bounds.min.y + (bounds.max.y - bounds.min.y) * 0.52;
+                    splitMeshAtY(openings, splitY,
+                        'HERO_STAGE_1_ABERTURAS_PAVIMENTO_1',
+                        'HERO_STAGE_5_ABERTURAS_PAVIMENTO_2');
+                }
+
+                const stageByName = [
+                    [/HERO_STAGE_0|HERO_0_CONCRETO/, 0],
+                    [/HERO_STAGE_1|HERO_1_PAREDES/, 1],
+                    [/HERO_STAGE_2|HERO_2_VIGAS/, 2],
+                    [/HERO_STAGE_3/, 3],
+                    [/HERO_STAGE_4|HERO_4_COBERTURA/, 4],
+                    [/HERO_STAGE_5|HERO_5_PAREDES/, 5],
+                    [/HERO_STAGE_6|HERO_6_COBERTURA/, 6]
+                ];
+
                 const rawBounds = [];
+                model.updateMatrixWorld(true);
                 model.traverse((o) => {
                     if (!o.isMesh) return;
                     const b = new THREE.Box3().setFromObject(o);
-                    if (b.isEmpty()) return;
-                    rawBounds.push({ o, b });
+                    if (!b.isEmpty()) rawBounds.push({ o, b });
                 });
 
                 const yMinReal = rawBounds.reduce((m, item) => Math.min(m, item.b.min.y), Infinity);
                 const yMaxReal = rawBounds.reduce((m, item) => Math.max(m, item.b.max.y), -Infinity);
                 const realHeight = Math.max(0.01, yMaxReal - yMinReal);
 
-                // Ordem lógica solicitada:
-                // 0: Laje concreto 1º pav.
-                // 1: Paredes 1º pav.
-                // 2: Vigas de entrepiso
-                // 3: Laje concreto 2º pav.
-                // 4: Cobertura menor
-                // 5: Paredes 2º pav.
-                // 6: Cobertura maior
                 function getStage(obj, box, center) {
-                    const matList = [].concat(obj.material || []);
-                    const matNames = matList.map((m) => (m && m.name ? m.name.toLowerCase() : '')).join(' ');
-                    const isTransparent = matList.some((m) => m && m.transparent);
-                    const label = `${(obj.name || '').toLowerCase()} ${matNames}`;
+                    const name = (obj.name || '').toUpperCase();
+                    const explicit = stageByName.find(([pattern]) => pattern.test(name));
+                    if (explicit) return explicit[1];
 
-                    // Altura normalizada de 0 (base) a 1 (topo) com base na geometria real
+                    // Fallback para eventuais malhas sem nome: classifica pela altura relativa.
                     const relY = (center.y - yMinReal) / realHeight;
-                    const boxHeightRatio = (box.max.y - box.min.y) / realHeight;
-
-                    // Se houver nomes descritivos no GLB, prioriza a classificação semântica
-                    if (label.includes('viga') || label.includes('beam') || label.includes('entrepiso') || label.includes('entrepeso')) {
-                        return 2;
-                    }
-                    if (label.includes('laje') || label.includes('slab') || label.includes('concreto')) {
-                        return relY < 0.45 ? 0 : 3;
-                    }
-                    if (label.includes('cobertura') || label.includes('telhado') || label.includes('roof')) {
-                        const isSmallerRoof = label.includes('menor') || boxHeightRatio < 0.14 || relY < 0.72;
-                        return isSmallerRoof ? 4 : 6;
-                    }
-                    if (label.includes('parede') || label.includes('wall') || label.includes('lsf')) {
-                        return relY < 0.55 ? 1 : 5;
-                    }
-
-                    // Peças transparentes (ex.: aberturas/vidros) entram por último dentro da sua faixa
-                    if (isTransparent) {
-                        return relY < 0.55 ? 1 : 5;
-                    }
-
-                    // Faixas calibradas para a altura real do projeto3.glb
-                    if (relY < 0.22) return 0;      // Laje de concreto do 1º pavimento
-                    if (relY < 0.42) return 1;      // Paredes do 1º pavimento
-                    if (relY < 0.52) return 2;      // Vigas de entrepiso
-                    if (relY < 0.62) return 3;      // Laje de concreto do 2º pavimento
-                    if (relY < 0.74) return 4;      // Cobertura menor
-                    if (relY < 0.86) return 5;      // Paredes do 2º pavimento
-                    return 6;                       // Cobertura maior
+                    if (relY < 0.20) return 0;
+                    if (relY < 0.38) return 1;
+                    if (relY < 0.49) return 2;
+                    if (relY < 0.58) return 3;
+                    if (relY < 0.70) return 4;
+                    if (relY < 0.84) return 5;
+                    return 6;
                 }
 
-                // ordem de montagem: por etapa, depois de baixo para cima e em volta da construção
+                // Montagem em sete fases. Elementos de uma fase terminam antes da próxima começar.
                 const drop = sphere.radius * 0.45;
                 const boxes = rawBounds.map(({ o, b }) => {
                     const c = b.getCenter(new THREE.Vector3());
@@ -732,19 +783,27 @@
                     };
                 });
                 boxes.sort((a, b) => a.stage - b.stage || a.band - b.band || a.ang - b.ang);
+
+                const stageTotals = new Map();
+                boxes.forEach((e) => stageTotals.set(e.stage, (stageTotals.get(e.stage) || 0) + 1));
+                const stageSeen = new Map();
+                boxes.forEach((e) => {
+                    e.stageIndex = stageSeen.get(e.stage) || 0;
+                    stageSeen.set(e.stage, e.stageIndex + 1);
+                });
+
                 const N = boxes.length;
                 const ease = (t) => 1 - Math.pow(1 - t, 3);
                 const clamp = (v) => Math.min(1, Math.max(0, v));
-                const DUR = 0.16, FIRST = 0.1;   // duração de cada peça e fração já montada ao abrir a página
-
-                // Início de cada peça (ordem crescente). Só as peças "em transição" são recalculadas a cada rolagem.
+                const DUR = 0.105;
                 const starts = new Float32Array(N);
                 boxes.forEach((e, i) => {
-                    const q = N > 1 ? i / (N - 1) : 0;
-                    starts[i] = q < FIRST ? -1 : ((q - FIRST) / (1 - FIRST)) * (1 - DUR);
+                    const total = stageTotals.get(e.stage) || 1;
+                    const withinStage = total > 1 ? (e.stageIndex / (total - 1)) * 0.022 : 0;
+                    starts[i] = e.stage === 0 ? -1 : (e.stage / 7) + withinStage;
                     e.o.visible = false;
                 });
-                let lo = 0, hi = 0;   // [0,lo) prontas • [lo,hi) em transição • [hi,N) ainda ocultas
+                let lo = 0, hi = 0;
                 const place = (i, u) => {
                     const e = boxes[i], t = clamp((u - starts[i]) / DUR);
                     if (e.o.visible !== (t > 0)) e.o.visible = t > 0;

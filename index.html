@@ -594,6 +594,7 @@
         // Carregamento único por arquivo: o início e o portfólio compartilham a mesma maquete (malhas Draco incluídas)
         const dracoLoader = new DRACOLoader();
         dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.6/');
+        dracoLoader.preload();
         const gltfLoader = new GLTFLoader().setDRACOLoader(dracoLoader);
         const cache = new Map();
 
@@ -654,19 +655,83 @@
                 camera.position.copy(sphere.center).add(new THREE.Vector3(1.0, 0.62, 1.25).normalize().multiplyScalar(dist));
                 camera.lookAt(sphere.center);
 
-                // ordem de montagem: de baixo para cima e, em cada faixa de altura, em volta da construção
-                const drop = sphere.radius * 0.45;
-                const boxes = [];
+                // Coleta as caixas primeiro para usar a altura real (yMax - yMin) do modelo
+                const rawBounds = [];
                 model.traverse((o) => {
                     if (!o.isMesh) return;
                     const b = new THREE.Box3().setFromObject(o);
                     if (b.isEmpty()) return;
+                    rawBounds.push({ o, b });
+                });
+
+                const yMinReal = rawBounds.reduce((m, item) => Math.min(m, item.b.min.y), Infinity);
+                const yMaxReal = rawBounds.reduce((m, item) => Math.max(m, item.b.max.y), -Infinity);
+                const realHeight = Math.max(0.01, yMaxReal - yMinReal);
+
+                // Ordem lógica solicitada:
+                // 0: Laje concreto 1º pav.
+                // 1: Paredes 1º pav.
+                // 2: Vigas de entrepiso
+                // 3: Laje concreto 2º pav.
+                // 4: Cobertura menor
+                // 5: Paredes 2º pav.
+                // 6: Cobertura maior
+                function getStage(obj, box, center) {
+                    const matList = [].concat(obj.material || []);
+                    const matNames = matList.map((m) => (m && m.name ? m.name.toLowerCase() : '')).join(' ');
+                    const isTransparent = matList.some((m) => m && m.transparent);
+                    const label = `${(obj.name || '').toLowerCase()} ${matNames}`;
+
+                    // Altura normalizada de 0 (base) a 1 (topo) com base na geometria real
+                    const relY = (center.y - yMinReal) / realHeight;
+                    const boxHeightRatio = (box.max.y - box.min.y) / realHeight;
+
+                    // Se houver nomes descritivos no GLB, prioriza a classificação semântica
+                    if (label.includes('viga') || label.includes('beam') || label.includes('entrepiso') || label.includes('entrepeso')) {
+                        return 2;
+                    }
+                    if (label.includes('laje') || label.includes('slab') || label.includes('concreto')) {
+                        return relY < 0.45 ? 0 : 3;
+                    }
+                    if (label.includes('cobertura') || label.includes('telhado') || label.includes('roof')) {
+                        const isSmallerRoof = label.includes('menor') || boxHeightRatio < 0.14 || relY < 0.72;
+                        return isSmallerRoof ? 4 : 6;
+                    }
+                    if (label.includes('parede') || label.includes('wall') || label.includes('lsf')) {
+                        return relY < 0.55 ? 1 : 5;
+                    }
+
+                    // Peças transparentes (ex.: aberturas/vidros) entram por último dentro da sua faixa
+                    if (isTransparent) {
+                        return relY < 0.55 ? 1 : 5;
+                    }
+
+                    // Faixas calibradas para a altura real do projeto3.glb
+                    if (relY < 0.22) return 0;      // Laje de concreto do 1º pavimento
+                    if (relY < 0.42) return 1;      // Paredes do 1º pavimento
+                    if (relY < 0.52) return 2;      // Vigas de entrepiso
+                    if (relY < 0.62) return 3;      // Laje de concreto do 2º pavimento
+                    if (relY < 0.74) return 4;      // Cobertura menor
+                    if (relY < 0.86) return 5;      // Paredes do 2º pavimento
+                    return 6;                       // Cobertura maior
+                }
+
+                // ordem de montagem: por etapa, depois de baixo para cima e em volta da construção
+                const drop = sphere.radius * 0.45;
+                const boxes = rawBounds.map(({ o, b }) => {
                     const c = b.getCenter(new THREE.Vector3());
                     const inv = new THREE.Matrix4().copy(o.parent.matrixWorld).invert();
                     const up = new THREE.Vector3(0, drop, 0).applyMatrix4(inv).sub(new THREE.Vector3(0, 0, 0).applyMatrix4(inv));
-                    boxes.push({ o, base: o.position.clone(), up, band: Math.floor((c.y - sphere.center.y + sphere.radius) / (sphere.radius * 0.06)), ang: Math.atan2(c.z - sphere.center.z, c.x - sphere.center.x) });
+                    return {
+                        o,
+                        base: o.position.clone(),
+                        up,
+                        stage: getStage(o, b, c),
+                        band: Math.floor((c.y - yMinReal) / Math.max(0.05, realHeight * 0.08)),
+                        ang: Math.atan2(c.z - sphere.center.z, c.x - sphere.center.x)
+                    };
                 });
-                boxes.sort((a, b) => a.band - b.band || a.ang - b.ang);
+                boxes.sort((a, b) => a.stage - b.stage || a.band - b.band || a.ang - b.ang);
                 const N = boxes.length;
                 const ease = (t) => 1 - Math.pow(1 - t, 3);
                 const clamp = (v) => Math.min(1, Math.max(0, v));
@@ -861,8 +926,8 @@
                 statusEl.hidden = true;
                 dirty = true;
             }).catch((error) => {
-                console.error('Erro ao carregar modelo:', error);
-                statusEl.textContent = 'Certifique-se de que o arquivo ' + box.dataset.model + ' está na mesma pasta do index.html e acessado via servidor local.';
+                console.error('Erro detalhado ao carregar ' + box.dataset.model + ':', error);
+                statusEl.textContent = 'Erro ao carregar ' + box.dataset.model + ': ' + (error.message || 'verifique o console (F12).');
             });
 
             // O laço só roda enquanto o visualizador está na tela (e ativo no carrossel)
@@ -944,7 +1009,10 @@
             const message = document.getElementById('message').value;
 
             const waText = encodeURIComponent(
-                `Olá, meu nome é ${name}.\nEstou em contato através do site da BRAPA Engenharia.\nInteresse: ${service}\nDetalhes: ${message}`
+                `Olá, meu nome é ${name}.
+Estou em contato através do site da BRAPA Engenharia.
+Interesse: ${service}
+Detalhes: ${message}`
             );
 
             const feedback = document.getElementById('form-feedback');

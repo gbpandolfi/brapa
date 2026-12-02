@@ -577,11 +577,11 @@
            Os arquivos .glb ficam na mesma pasta do index.html.
            HERO_MODEL: maquete que se monta na tela de início, conforme a rolagem.
            PROJETOS: modelos do portfólio (até 4). Para adicionar, remova o "//" de uma linha. */
-        const HERO_MODEL = 'projeto3_atualizado.glb';
+        const HERO_MODEL = 'projeto3.glb';
         const PROJETOS = [
-            { arquivo: 'projeto3_atualizado.glb', titulo: 'Residência de dois pavimentos | Gramado - RS' },
+            { arquivo: 'projeto3.glb', titulo: 'Residência de dois pavimentos | Gramado - RS' },
             { arquivo: 'projeto1.glb', titulo: 'Residência de dois pavimentos | Porto Alegre - RS' },
-            { arquivo: 'projeto2_atualizado.glb', titulo: 'Ampliação residencial | Ivoti - RS' },
+            { arquivo: 'projeto2.glb', titulo: 'Ampliação residencial | Ivoti - RS' },
             // { arquivo: 'projeto4.glb', titulo: 'Título do projeto 4' },
         ].slice(0, 4);
 
@@ -716,7 +716,7 @@
                     const bounds = new THREE.Box3().setFromObject(concreteGroup);
                     splitMeshAtY(concreteGroup, (bounds.min.y + bounds.max.y) / 2,
                         'HERO_STAGE_0_LAJE_PAVIMENTO_1',
-                        'HERO_STAGE_3_LAJE_PAVIMENTO_2');
+                        'HERO_STAGE_4_LAJE_CONCRETO_PAVIMENTO_2');
                 }
 
                 // Aberturas/vidros acompanham o pavimento a que pertencem.
@@ -733,7 +733,7 @@
                     [/HERO_STAGE_0|HERO_0_CONCRETO/, 0],
                     [/HERO_STAGE_1|HERO_1_PAREDES/, 1],
                     [/HERO_STAGE_2|HERO_2_VIGAS/, 2],
-                    [/HERO_STAGE_3/, 3],
+                    [/HERO_STAGE_3|HERO_3_LAJE_LSF/, 3],
                     [/HERO_STAGE_4|HERO_4_COBERTURA/, 4],
                     [/HERO_STAGE_5|HERO_5_PAREDES/, 5],
                     [/HERO_STAGE_6|HERO_6_COBERTURA/, 6]

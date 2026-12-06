@@ -92,11 +92,9 @@
         @media (min-width: 640px) { .ig { display: inline-block; } }
         @media (min-width: 900px) { .site-nav { display: flex; } }
 
-        /* Hero: estrutura que se monta com a rolagem */
+        /* Hero: montagem automática da maquete ao abrir a página */
         .hero { position: relative; }
-        .hero.is-anim { height: 200vh; }
-        .hero-stage { position: relative; overflow: hidden; display: grid; grid-template-columns: 1fr; background: var(--paper); }
-        .hero.is-anim .hero-stage { position: sticky; top: 64px; height: calc(100vh - 64px); height: calc(100svh - 64px); min-height: 560px; grid-template-rows: auto 1fr; }
+        .hero-stage { position: relative; overflow: hidden; display: grid; grid-template-columns: 1fr; min-height: min(820px, calc(100vh - 64px)); min-height: min(820px, calc(100svh - 64px)); background: var(--paper); }
         .hero-bg { position: absolute; inset: 0; pointer-events: none;
             background:
                 radial-gradient(60% 55% at 70% 55%, var(--blue-soft) 0%, rgba(234,241,248,0) 70%),
@@ -113,13 +111,13 @@
         .hero-actions { margin-top: 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; }
         .hero-figure { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 0; padding: 0 var(--gutter) 16px; }
         .hero-layers { position: relative; width: 100%; max-width: 900px; aspect-ratio: 1400 / 1006; max-height: 100%; transform: scale(.95); transform-origin: 50% 70%; will-change: transform; }
-        .hero-scroll { display: none; }
+        .hero-scroll { display: none !important; }
         .hero-progress { position: relative; z-index: 1; width: min(100%, 420px); margin: 12px auto 0; display: flex; align-items: center; gap: 12px; font: 600 var(--fs-xs)/1 var(--display); color: var(--muted); }
         .hero-progress-bar { position: relative; flex: 1; height: 4px; border-radius: 999px; background: var(--line); overflow: hidden; }
         .hero-progress-bar i { position: absolute; inset: 0; background: var(--blue); transform: scaleX(0); transform-origin: left; }
         .hero-progress b { min-width: 3.2em; text-align: right; color: var(--ink); font-variant-numeric: tabular-nums; }
-        .hero:not(.is-anim) .hero-progress { display: none; }
-        .hero:not(.is-anim) .hero-figure { padding-bottom: 24px; }
+        .hero-progress { display: flex; }
+        .hero-figure { padding-bottom: 24px; }
         .hero-3d { position: absolute; inset: 0; opacity: 0; transition: opacity .7s ease; }
         .hero-3d canvas { display: block; width: 100%; height: 100%; }
         .hero.has-3d .hero-3d { opacity: 1; }
@@ -129,15 +127,10 @@
         .hero-copy > *, .hero-figure { animation: rise .8s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--d, 0) * 110ms); }
 
         @media (min-width: 900px) {
-            .hero.is-anim { height: 200vh; }
-            .hero-stage { grid-template-columns: minmax(0, 6fr) minmax(0, 7fr); }
-            .hero.is-anim .hero-stage { grid-template-rows: 1fr; }
+            .hero-stage { grid-template-columns: minmax(0, 6fr) minmax(0, 7fr); grid-template-rows: 1fr; }
             .hero-copy { display: flex; flex-direction: column; justify-content: center; padding: 32px 24px 32px max(var(--gutter), calc((100vw - 1120px) / 2 + var(--gutter))); }
             .hero-figure { padding: 24px 0 24px 0; }
             .hero-layers { max-width: none; width: min(100%, calc((100svh - 64px - 104px) * 1.39)); }
-            .hero-scroll { position: absolute; z-index: 2; left: max(var(--gutter), calc((100vw - 1120px) / 2 + var(--gutter))); bottom: 18px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; font: 600 var(--fs-xs)/1 var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); transition: opacity .4s; }
-            .hero-scroll svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; animation: bob 1.6s ease-in-out infinite; }
-            .hero-scroll.is-hidden { opacity: 0; pointer-events: none; }
         }
         @keyframes bob { 50% { transform: translateY(4px); } }
 
@@ -150,11 +143,23 @@
         }
 
         /* Introdução ao sistema LSF */
-        .lsf-intro { max-width: 900px; margin: -8px 0 36px; padding: 24px 26px; background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--blue); border-radius: var(--radius); }
-        .lsf-intro h3 { margin-bottom: 12px; }
+        .lsf-intro {
+            position: relative; max-width: 960px; margin: -8px 0 36px; padding: clamp(22px, 3.5vw, 34px);
+            display: grid; grid-template-columns: auto 1fr; gap: 18px 20px;
+            background: linear-gradient(135deg, #fff 0%, #f7f9fb 100%);
+            border: 1px solid var(--line); border-radius: 14px;
+            box-shadow: 0 12px 34px rgba(26, 43, 60, .06); overflow: hidden;
+        }
+        .lsf-intro::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--blue); }
+        .lsf-intro-mark { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 12px; color: var(--blue); background: var(--blue-soft); }
+        .lsf-intro-mark svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+        .lsf-intro-copy { min-width: 0; }
+        .lsf-intro .eyebrow { margin-bottom: 8px; }
+        .lsf-intro h3 { margin-bottom: 10px; font-size: clamp(19px, 2vw, 22px); }
         .lsf-intro p { color: var(--muted); font-size: var(--fs-sm); }
         .lsf-intro p + p { margin-top: 10px; }
-        .lsf-components { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+        .lsf-components { grid-column: 2; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 0; }
+        @media (max-width: 520px) { .lsf-intro { grid-template-columns: 1fr; gap: 14px; } .lsf-components { grid-column: 1; } }
 
         /* Benefícios */
         .benefits { display: grid; gap: 16px; grid-template-columns: 1fr; }
@@ -185,7 +190,7 @@
 
         /* Serviços */
         .services { display: grid; gap: 16px; grid-template-columns: 1fr; }
-        @media (min-width: 768px) { .services { grid-template-columns: repeat(3, 1fr); gap: 20px; } }
+        @media (min-width: 768px) { .services { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; } }
         .service { display: flex; flex-direction: column; gap: 16px; }
         .service p { margin-top: 6px; font-size: var(--fs-sm); color: var(--muted); line-height: 1.5; }
         .extras { margin-top: 28px; display: grid; gap: 20px; }
@@ -373,8 +378,8 @@
                 <div class="hero-bg" aria-hidden="true"></div>
 
                 <div class="hero-copy">
-                    <h1 style="--d:0">Sua obra em <span>Light Steel Framing</span></h1>
-                    <p class="desc" style="--d:1">Soluções completas e inteligentes para uma obra rápida, limpa e sem imprevistos.</p>
+                    <h1 style="--d:0">Engenharia em <span>Light Steel Framing</span></h1>
+                    <p class="desc" style="--d:1">Consultoria especializada e projetos estruturais para soluções em Light Steel Framing.</p>
                     <div class="hero-actions" style="--d:2">
                         <a href="#projetos" class="btn">Ver projetos</a>
                         <a href="#contato" class="link">Solicitar orçamento</a>
@@ -400,9 +405,11 @@
                     <h2>Uma obra mais rápida, limpa e previsível</h2>
                 </div>
                 <div class="lsf-intro">
-                    <h3>O que é Light Steel Framing?</h3>
-                    <p>O Light Steel Framing (LSF) é um sistema construtivo industrializado que utiliza perfis estruturais leves de aço galvanizado para formar a estrutura da edificação. Esses perfis são montados em painéis que compõem paredes, lajes e cobertura.</p>
-                    <p>A montagem é predominantemente a seco, os revestimentos são compostos por isolantes, placas de alta resistência e elementos pré-fabricados, o que favorece o controle da execução, a organização do canteiro e a redução de desperdícios.</p>
+                        <div class="lsf-intro-copy">
+                        <p class="eyebrow">Sistema construtivo</p>
+                        <p>O Light Steel Framing (LSF) é um sistema construtivo industrializado que utiliza perfis estruturais leves de aço galvanizado para formar a estrutura da edificação. Esses perfis são montados em painéis que compõem paredes, lajes e cobertura.</p>
+                        <p>A montagem é predominantemente a seco, com revestimentos, isolantes e componentes pré-fabricados, o que favorece o controle da execução, a organização do canteiro e a redução de desperdícios.</p>
+                    </div>
                 </div>
                 <div class="benefits"><div class="card benefit"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><div><h3>Prazo mais curto</h3><p>Etapas planejadas e montagem rápida.</p></div></div><div class="card benefit"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c0-8 5-13 14-14 0 9-5 14-13 14z"/><path d="M5 19l8-8"/></svg></span><div><h3>Obra limpa</h3><p>Menos entulho e menos desperdício.</p></div></div><div class="card benefit"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="8" rx="1.5"/><path d="M7 8v3M11 8v4M15 8v3"/></svg></span><div><h3>Precisão</h3><p>Estrutura projetada milimetricamente antes da obra.</p></div></div><div class="card benefit"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10l8-6 8 6v10z"/><path d="M9 20v-6h6v6"/></svg></span><div><h3>Estrutura leve</h3><p>Fundação mais simples e menos exigida.</p></div></div><div class="card benefit"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0z"/></svg></span><div><h3>Conforto</h3><p>Alto isolamento e conforto térmico e acústico.</p></div></div><div class="card benefit"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><div><h3>Normatizado</h3><p>Assegurado por normas brasileiras.</p></div></div></div>
             </div>
@@ -423,15 +430,24 @@
             <div class="container">
                 <div class="section-head">
                     <p class="eyebrow">Serviços</p>
-                    <h2>Do projeto à obra</h2>
+                    <h2>Consultoria e projeto estrutural</h2>
                 </div>
-                <div class="services"><div class="card service"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 7l3 3"/></svg></span><div><h3>Projeto estrutural</h3><p>Cálculo, compatibilização e detalhamento em 3D da estrutura.</p></div></div><div class="card service"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></span><div><h3>Lista de material</h3><p>Quantitativo exato de materiais para a obra.</p></div></div><div class="card service"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5l6 6-2.5 2.5-6-6z"/><path d="M10.5 9.5L4 16l4 4 6.5-6.5"/></svg></span><div><h3>Execução da obra</h3><p>Mão de obra especializada em LSF com acompanhamento técnico direto.</p></div></div></div>
+                <div class="services">
+                    <div class="card service">
+                        <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4v5c0 4.5-3.2 7.5-8 9-4.8-1.5-8-4.5-8-9V7z"/><path d="M8.5 12l2.2 2.2 4.8-5"/></svg></span>
+                        <div><h3>Consultoria</h3><p>Análise técnica, orientação de soluções construtivas, avaliação de viabilidade e apoio à tomada de decisões em projetos de Light Steel Framing.</p></div>
+                    </div>
+                    <div class="card service">
+                        <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 7l3 3M4 20h16"/></svg></span>
+                        <div><h3>Projeto estrutural</h3><p>Dimensionamento, modelagem, compatibilização e detalhamento executivo da estrutura, com documentação técnica para orientar a fabricação e a montagem.</p></div>
+                    </div>
+                    <!--<div class="card service" data-execution-service hidden>
+                        <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6"/></svg></span>
+                        <div><h3>Execução da obra</h3><p>Mão de obra especializada em LSF com acompanhamento técnico direto.</p></div>
+                    </div>-->
+                </div>
 
                 <div class="extras">
-                    <div>
-                        <p class="label">Formas de contratação</p>
-                        <div class="chips"><span class="chip blue">Obra completa</span><span class="chip blue">Somente execução</span><span class="chip blue">Somente projeto</span></div>
-                    </div>
                     <div id="normas">
                         <p class="label">Normas aplicadas</p>
                         <div class="chips"><span class="chip" title="Perfis de aço formados a frio para LSF">NBR 15253</span><span class="chip" title="Dimensionamento de estruturas de aço com perfis formados a frio">NBR 14762</span><span class="chip" title="Forças devidas ao vento em edificações">NBR 6123</span><span class="chip" title="Desempenho e boas práticas em LSF">NBR 16970</span></div>
@@ -473,10 +489,10 @@
                     <div>
                         <p class="eyebrow">Quem somos</p>
                         <h2>Engenharia especializada</h2>
-                        <p class="desc">A BRAPA nasceu para levar precisão e previsibilidade às obras em Light Steel Framing, atendendo construtoras e incorporadoras da consultoria à execução. Nossa operação é estruturada para focar em um único projeto por vez, assegurando o controle rigoroso de prazos, padrões de qualidade e exclusividade de recursos.</p>
+                        <p class="desc">A BRAPA nasceu para levar precisão e previsibilidade a projetos em Light Steel Framing. Atua com consultoria técnica e desenvolvimento de projetos estruturais, apoiando construtoras, incorporadoras e profissionais na definição de soluções seguras, eficientes e compatibilizadas.</p>
                         <dl class="facts">
                             <div><dt>Formação</dt><dd>Engenharia, UFRGS</dd></div>
-                            <div><dt>Atuação</dt><dd>Consultoria, projeto e execução em LSF</dd></div>
+                            <div><dt>Atuação</dt><dd>Consultoria e projeto estrutural em LSF</dd></div>
                             <div><dt>Local</dt><dd>Rio Grande do Sul, Brasil</dd></div>
                         </dl>
                         </div>
@@ -491,11 +507,11 @@
                     <div>
                         <p class="eyebrow">Orçamento</p>
                         <h2>Peça o seu orçamento</h2>
-                        <p class="desc">Tenha em mãos estas 3 informações:</p>
+                        <p class="desc">Para agilizar o atendimento, tenha em mãos estas informações:</p>
                         <ol class="steps">
+                            <li>Local da obra</li>
+                            <li>Prazo desejado</li>
                             <li>Projeto arquitetônico</li>
-                            <li>Prazo desejado para a obra</li>
-                            <li>Nível de acabamento</li>
                         </ol>
 
                         <div class="channels">
@@ -512,11 +528,12 @@
                                 <input type="text" id="name" required placeholder="Seu nome ou empresa">
                             </div>
                             <div>
-                                <label for="service">Como deseja contratar?</label>
+                                <label for="service">Qual o tipo do empreendimento?</label>
                                 <select id="service">
-                                    <option value="Obra completa a valor fechado">Obra completa</option>
-                                    <option value="Somente execução">Somente execução</option>
-                                    <option value="Somente projeto">Somente projeto</option>
+                                    <option value="Residencial">Residencial</option>
+                                    <option value="Comercial">Comercial</option>
+                                    <option value="Industrial">Industrial</option>
+                                    <option value="Outro">Outro</option>
                                 </select>
                             </div>
                         </div>
@@ -539,7 +556,7 @@
             <div class="footer-grid">
                 <div>
                     <span class="logo"><svg class="logo-mark" aria-hidden="true" focusable="false"><use href="#brapa-mark"/></svg><span>BRAPA</span></span>
-                    <p>Engenharia especializada em Light Steel Framing.</p>
+                    <p>Consultoria e projetos estruturais em Light Steel Framing.</p>
                 </div>
                 <div>
                     <h4>Navegação</h4>
@@ -583,8 +600,13 @@
 
         /* ===== CONFIGURAÇÃO =====
            Os arquivos .glb ficam na mesma pasta do index.html.
-           HERO_MODEL: maquete que se monta na tela de início, conforme a rolagem.
+           HERO_MODEL: maquete que se monta automaticamente ao abrir a página.
+           SERVICOS_EXECUCAO_ATIVOS: altere para true para reexibir execução e obra completa.
            PROJETOS: modelos do portfólio (até 4). Para adicionar, remova o "//" de uma linha. */
+        const SERVICOS_EXECUCAO_ATIVOS = false;
+        document.querySelectorAll('[data-execution-service]').forEach((el) => {
+            el.hidden = !SERVICOS_EXECUCAO_ATIVOS;
+        });
         const HERO_MODEL = 'projeto3.glb';
         const PROJETOS = [
             { arquivo: 'projeto3.glb', titulo: 'Residência de dois pavimentos | Gramado - RS' },
@@ -627,7 +649,7 @@
             return entry.promise;
         }
 
-        /* ===== INÍCIO: a maquete se monta conforme a rolagem ===== */
+        /* ===== INÍCIO: montagem automática da maquete ===== */
         function initHero() {
             const hero = document.querySelector('[data-hero]');
             const host = hero && hero.querySelector('.hero-3d');
@@ -718,7 +740,6 @@
                     return true;
                 }
 
-                // Lajes de concreto: separa a laje inferior da laje do segundo pavimento.
                 const concreteGroup = model.getObjectByName('HERO_0_CONCRETO_LAJES');
                 if (concreteGroup && concreteGroup.isMesh) {
                     const bounds = new THREE.Box3().setFromObject(concreteGroup);
@@ -727,31 +748,26 @@
                         'HERO_STAGE_3_LAJE_CONCRETO_PAVIMENTO_2');
                 }
 
-                // Aberturas/vidros acompanham o pavimento a que pertencem.
                 const openings = model.getObjectByName('HERO_ABERTURAS');
-                if (openings && openings.isMesh) {
-                    const bounds = new THREE.Box3().setFromObject(openings);
-                    const splitY = bounds.min.y + (bounds.max.y - bounds.min.y) * 0.52;
-                    splitMeshAtY(openings, splitY,
-                        'HERO_STAGE_1_ABERTURAS_PAVIMENTO_1',
-                        'HERO_STAGE_5_ABERTURAS_PAVIMENTO_2');
+                if (openings) {
+                    openings.visible = false;
                 }
 
                 const stageByName = [
                     [/HERO_STAGE_0|HERO_0_CONCRETO/, 0],
                     [/HERO_STAGE_1|HERO_1_PAREDES/, 1],
                     [/HERO_STAGE_2|HERO_2_VIGAS/, 2],
-                    [/HERO_STAGE_3|HERO_3_LAJE_CONCRETO_PAVIMENTO_2/, 3],
-                    [/HERO_STAGE_4|HERO_4_COBERTURA/, 4],
-                    [/HERO_STAGE_5|HERO_5_PAREDES/, 5],
+                    [/HERO_STAGE_3|HERO_3_LAJE_CONCRETO_PAVIMENTO_2/, 4],
+                    [/HERO_STAGE_4|HERO_4_COBERTURA/, 5],
+                    [/HERO_STAGE_5|HERO_5_PAREDES/, 3],
                     [/HERO_STAGE_6|HERO_6_COBERTURA/, 6]
                 ];
 
                 const rawBounds = [];
                 model.updateMatrixWorld(true);
                 model.traverse((o) => {
-                    if (!o.isMesh) return;
-                    const b = new THREE.Box3().setFromObject(o);
+                    if (!o.isMesh || /ABERTURAS/i.test(o.name || '')) return;
+                        const b = new THREE.Box3().setFromObject(o);
                     if (!b.isEmpty()) rawBounds.push({ o, b });
                 });
 
@@ -764,7 +780,6 @@
                     const explicit = stageByName.find(([pattern]) => pattern.test(name));
                     if (explicit) return explicit[1];
 
-                    // Fallback para eventuais malhas sem nome: classifica pela altura relativa.
                     const relY = (center.y - yMinReal) / realHeight;
                     if (relY < 0.20) return 0;
                     if (relY < 0.38) return 1;
@@ -775,9 +790,6 @@
                     return 6;
                 }
 
-                // Montagem em sete fases sem sobreposição:
-                // 0 laje concreto 1º pav.; 1 paredes 1º pav.; 2 estrutura LSF entrepiso;
-                // 3 laje concreto 2º pav.; 4 cobertura menor; 5 paredes 2º pav.; 6 cobertura maior.
                 const drop = sphere.radius * 0.45;
                 const boxes = rawBounds.map(({ o, b }) => {
                     const c = b.getCenter(new THREE.Vector3());
@@ -852,12 +864,48 @@
                 setProgress(reduceMotion ? 1 : 0);
                 hero.classList.add('has-3d');
                 window.dispatchEvent(new Event('hero3d-ready'));
+
+                if (!reduceMotion) {
+                    const duration = 3500;
+                    const startTime = performance.now();
+                    const animateAssembly = (now) => {
+                        const progress = Math.min(1, (now - startTime) / duration);
+                        setProgress(progress);
+                        const progressEl = hero.querySelector('.hero-progress');
+                        const fill = progressEl && progressEl.querySelector('i');
+                        const pct = progressEl && progressEl.querySelector('b');
+                        if (fill) fill.style.transform = `scaleX(${progress})`;
+                        if (pct) pct.textContent = `${Math.round(progress * 100)}%`;
+                        if (progressEl) progressEl.setAttribute('aria-valuenow', Math.round(progress * 100));
+                        const figure = hero.querySelector('.hero-layers');
+                        if (figure) figure.style.transform = `scale(${(0.95 + 0.05 * progress).toFixed(3)})`;
+                        if (progress < 1) {
+                            requestAnimationFrame(animateAssembly);
+                        } else {
+                            if (progressEl) {
+                                progressEl.style.transition = 'opacity 0.5s ease';
+                                progressEl.style.opacity = '0';
+
+                                setTimeout(() => {
+                                    progressEl.style.display = 'none';
+                                }, 500);
+                            }
+                        }
+                    };
+                    requestAnimationFrame(animateAssembly);
+                } else {
+                    const progressEl = hero.querySelector('.hero-progress');
+                    if (progressEl) progressEl.setAttribute('aria-valuenow', '100');
+                    const pct = progressEl && progressEl.querySelector('b');
+                    if (pct) pct.textContent = '100%';
+                    const fill = progressEl && progressEl.querySelector('i');
+                    if (fill) fill.style.transform = 'scaleX(1)';
+                }
             }).catch((err) => {
                 console.warn('Maquete HERO indisponível; a área de visualização permanecerá vazia.', err);
             });
         }
 
-        /* ===== PORTFÓLIO: um visualizador por vez, com setas ===== */
         function createViewer(box) {
             const statusEl = box.querySelector('.viewer-status');
             const hintEl = box.querySelector('.viewer-hint');
@@ -878,7 +926,6 @@
             const camera = new THREE.PerspectiveCamera(38, 1, 0.05, 500);
             scene.add(camera);
 
-            // Iluminação limpa com HemisphereLight e Directional fixa na câmera
             scene.add(new THREE.HemisphereLight(0xffffff, 0xcdd2d8, 1.4));
             const headlight = new THREE.DirectionalLight(0xffffff, 1.6);
             headlight.position.set(0.5, 0.8, 1);
@@ -892,8 +939,6 @@
             controls.maxPolarAngle = Math.PI * 0.52;
             controls.listenToKeyEvents(canvas);
 
-            // Mobile: a caixa começa "travada" (a rolagem da página passa por cima dela).
-            // O usuário toca em "Interagir" para girar o modelo e em "Concluir" (ou fora da caixa) para voltar a rolar.
             if (isMobile) {
                 lockBtn.hidden = false;
                 const setLocked = (locked) => {
@@ -973,7 +1018,6 @@
                 const model = src.clone(true);
                 scene.add(model);
 
-                // Centralização e enquadramento automático da câmera
                 const bounds = new THREE.Box3().setFromObject(model);
                 const sphere = bounds.getBoundingSphere(new THREE.Sphere());
                 const dist = (sphere.radius / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2))) * 1.15;
@@ -998,7 +1042,6 @@
                 statusEl.textContent = 'Erro ao carregar ' + box.dataset.model + ': ' + (error.message || 'verifique o console (F12).');
             });
 
-            // O laço só roda enquanto o visualizador está na tela (e ativo no carrossel)
             new IntersectionObserver(([e]) => {
                 if (e.isIntersecting && !running) { running = true; dirty = true; requestAnimationFrame(loop); }
                 else if (!e.isIntersecting) running = false;
@@ -1092,65 +1135,8 @@ Detalhes: ${message}`
             }, 700);
         }
 
-        // Hero: a estrutura se monta conforme a rolagem
         (() => {
-            const hero = document.querySelector('[data-hero]');
             const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-            if (hero) {
-
-                if (!reduce) {
-                    hero.classList.add('is-anim');
-                    const stage = hero.querySelector('.hero-stage');
-                    const figure = hero.querySelector('.hero-layers');
-                    const hint = hero.querySelector('.hero-scroll');
-                    const prog = hero.querySelector('.hero-progress');
-                    const fill = prog.querySelector('i');
-                    const pct = prog.querySelector('b');
-                    const clamp = (v) => Math.min(1, Math.max(0, v));
-                    let heroTop = 0, room = 1, ticking = false, visible = true, lastU = -1, lastN = -1, hintHidden = false;
-
-                    // Medidas lidas só quando a janela muda (nada de leitura de layout a cada quadro da rolagem)
-                    const measure = () => {
-                        heroTop = hero.getBoundingClientRect().top + scrollY;
-                        room = hero.offsetHeight - stage.offsetHeight;
-                        lastU = -1;
-                        update();
-                    };
-                    const update = () => {
-                        ticking = false;
-                        if (!visible) return;
-                        const u = room > 0 ? clamp((scrollY + 64 - heroTop) / room / 0.94) : 1;   // 0 a 1 = montagem concluída
-                        if (Math.abs(u - lastU) < 0.0005) return;
-                        lastU = u;
-
-                        figure.style.transform = 'scale(' + (0.95 + 0.05 * u).toFixed(3) + ')';
-                        if (window.__hero3d) window.__hero3d.setProgress(u);
-
-                        const n = Math.round(u * 100);
-                        if (n !== lastN) {
-                            lastN = n;
-                            fill.style.transform = 'scaleX(' + (n / 100) + ')';
-                            pct.textContent = n + '%';
-                            prog.setAttribute('aria-valuenow', n);
-                        }
-                        const hide = u > 0.04;
-                        if (hint && hide !== hintHidden) { hintHidden = hide; hint.classList.toggle('is-hidden', hide); }
-                    };
-                    const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
-
-                    addEventListener('scroll', onScroll, { passive: true });
-                    addEventListener('resize', () => requestAnimationFrame(measure));
-                    addEventListener('load', measure);
-                    window.addEventListener('hero3d-ready', () => { lastU = -1; update(); });
-                    // fora da tela, o início não calcula nem desenha nada
-                    if ('IntersectionObserver' in window) {
-                        new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) onScroll(); }).observe(hero);
-                    }
-                    measure();
-                }
-            }
-
-            // Aparição dos blocos conforme a rolagem
             const targets = document.querySelectorAll('.section-head, .benefit, .cmp, .service, .extras > div, .about > *, .contact > *, .note');
             if (reduce || !('IntersectionObserver' in window)) return;
             const io = new IntersectionObserver((entries) => entries.forEach((e) => {
